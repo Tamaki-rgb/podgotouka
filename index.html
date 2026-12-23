@@ -85,6 +85,30 @@
       line-height: 1.5;
     }
 
+    .countdown {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      margin-top: 28px;
+      padding: 18px 32px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 28px rgba(37, 37, 68, 0.18);
+    }
+
+    .countdown-label,
+    .countdown-unit {
+      font-size: clamp(16px, 4vw, 22px);
+    }
+
+    .countdown-value {
+      font-size: clamp(56px, 14vw, 88px);
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
     @keyframes appear {
       from {
         opacity: 0;
@@ -124,6 +148,11 @@
       <div class="greeting-content">
         <h1>С днём рождения! 🎉</h1>
         <p>Желаю побольше радости, ярких впечатлений и исполнения самых заветных желаний!</p>
+        <div class="countdown" aria-label="Звук включится через шесть секунд">
+          <span class="countdown-label">Звук включится через</span>
+          <span class="countdown-value" id="countdownValue" role="status" aria-live="polite">6</span>
+          <span class="countdown-unit">секунд</span>
+        </div>
         <p id="audioMessage" role="status"></p>
       </div>
     </section>
@@ -136,6 +165,7 @@
     const greeting = document.getElementById("greeting");
     const birthdayAudio = document.getElementById("birthdayAudio");
     const audioMessage = document.getElementById("audioMessage");
+    const countdownValue = document.getElementById("countdownValue");
 
     let started = false;
 
@@ -147,9 +177,24 @@
       intro.hidden = true;
       greeting.classList.add("visible");
 
-      // Звук запускается только по действию пользователя.
+      // Start silently in the click handler so mobile browsers allow later playback.
       birthdayAudio.volume = 1.0;
-      birthdayAudio.play().catch(() => {
+      birthdayAudio.muted = true;
+      birthdayAudio.play().then(() => {
+        let secondsRemaining = 6;
+
+        const countdownTimer = window.setInterval(() => {
+          secondsRemaining -= 1;
+          countdownValue.textContent = String(secondsRemaining);
+
+          if (secondsRemaining === 0) {
+            window.clearInterval(countdownTimer);
+            birthdayAudio.currentTime = 0;
+            birthdayAudio.muted = false;
+          }
+        }, 1000);
+      }).catch(() => {
+        birthdayAudio.muted = false;
         audioMessage.textContent = "Не удалось воспроизвести звук — проверь, что файл alexis-texas.mp3 добавлен.";
       });
     }
